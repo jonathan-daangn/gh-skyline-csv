@@ -4,6 +4,7 @@ package skyline
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -150,5 +151,46 @@ func fetchContributionData(client *github.Client, username string, year int) ([]
 		contributionGrid[i] = week.ContributionDays
 	}
 
+	maxCount := 0
+	for _, week := range contributionGrid {
+		for _, day := range week {
+			if day.ContributionCount > maxCount {
+				maxCount = day.ContributionCount
+			}
+		}
+	}
+	if maxCount == 0 {
+		maxCount = 1
+	}
+	const MaxContribution = 20
+	for wi, week := range contributionGrid {
+		for di, day := range week {
+			newCount := int(math.Round(float64(day.ContributionCount) * MaxContribution / float64(maxCount)))
+			contributionGrid[wi][di].ContributionCount = newCount
+		}
+	}
+
 	return contributionGrid, nil
+}
+
+// GenerateSkylineFromRaw: 외부에서 받은 [][]ContributionDay 데이터를 바로 STL로 변환
+func GenerateSkylineFromRaw(contributions [][]types.ContributionDay, outputPath, topText, rightText string) error {
+	if len(contributions) == 0 {
+		return fmt.Errorf("입력 데이터가 비어 있습니다.")
+	}
+	sum := 0
+	for _, week := range contributions {
+		for _, day := range week {
+			sum += day.ContributionCount
+		}
+	}
+	right := rightText
+	if right == "" {
+		right = fmt.Sprintf("%d", sum)
+	}
+	asciiArt, err := ascii.GenerateASCII(contributions, "json", 0, true, true)
+	if err == nil {
+		fmt.Println(asciiArt)
+	}
+	return stl.GenerateSTL(contributions, outputPath, "json", 0, topText, right)
 }

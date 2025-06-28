@@ -14,6 +14,8 @@ import (
 	"github.com/github/gh-skyline/internal/github"
 	"github.com/github/gh-skyline/internal/logger"
 	"github.com/github/gh-skyline/internal/utils"
+	"github.com/github/gh-skyline/internal/ascii"
+	"github.com/github/gh-skyline/internal/types"
 	"github.com/spf13/cobra"
 )
 
@@ -30,6 +32,9 @@ var (
 	startMonth int    // 시작 월
 	endMonth   int    // 종료 월
 	rightText  string // 우측 텍스트 입력값
+
+	typeOpt    string // 입력 타입 (default: "github", "json" 지원)
+	jsonPath   string // json 입력 경로
 )
 
 // rootCmd is the root command for the GitHub Skyline CLI tool.
@@ -82,6 +87,11 @@ func initFlags() {
 	flags.IntVar(&startMonth, "start-month", 1, "시작 월 (1-12)")
 	flags.IntVar(&endMonth, "end-month", 12, "종료 월 (1-12)")
 	flags.StringVar(&rightText, "right-text", "", "우측에 들어갈 텍스트 (optional)")
+	/*
+	 * JSON 입력 시 사용되는 옵션들
+	 */
+	flags.StringVar(&typeOpt, "type", "github", "입력 데이터 타입 (github/json)")
+	flags.StringVar(&jsonPath, "json-path", "", "입력 타입이 json일 때 사용할 json 파일 경로")
 }
 
 // executeRootCmd is the main execution function for the root command.
@@ -92,6 +102,31 @@ func handleSkylineCommand(_ *cobra.Command, _ []string) error {
 		if err := log.Debug("Debug logging enabled"); err != nil {
 			return err
 		}
+	}
+
+	if typeOpt == "json" {
+		if jsonPath == "" {
+			return fmt.Errorf("--type=json 사용 시 --json-path 옵션을 지정해야 합니다.")
+		}
+		file, err := os.Open(jsonPath)
+		if err != nil {
+			return fmt.Errorf("json 파일 열기 실패: %v", err)
+		}
+		defer file.Close()
+		var contributions [][]types.ContributionDay
+		if err := utils.DecodeJSON(file, &contributions); err != nil {
+			return fmt.Errorf("json 파싱 실패: %v", err)
+		}
+		if !artOnly {
+			outputPath := utils.GenerateOutputFilename("json", 0, 0, output)
+			return skyline.GenerateSkylineFromRaw(contributions, outputPath, topText, rightText)
+		}
+		asciiArt, err := ascii.GenerateASCII(contributions, "json", 0, true, true)
+		if err != nil {
+			return fmt.Errorf("ASCII 생성 실패: %v", err)
+		}
+		fmt.Println(asciiArt)
+		return nil
 	}
 
 	client, err := github.InitializeGitHubClient()

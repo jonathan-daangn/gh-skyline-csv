@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"encoding/json"
+	"io"
 )
 
 // Constants for GitHub launch year and default output file format
@@ -85,4 +87,9 @@ func ValidateMonthRange(startMonth, endMonth int) error {
 		return fmt.Errorf("start month cannot be after end month")
 	}
 	return nil
+}
+
+func DecodeJSON(r io.Reader, v interface{}) error {
+	dec := json.NewDecoder(r)
+	return dec.Decode(v)
 }

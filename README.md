@@ -35,6 +35,8 @@ go run main.go --user jjogeon --top-text "@jjogeon" --right-text "Special Thanks
 - `--art-only`     : STL 파일 없이 ASCII 아트만 출력
 - `--web`          : 해당 사용자의 GitHub 프로필을 브라우저로 열기
 - `--debug`        : 디버그 로그 출력
+- `--type`         : "github"(기본값) 또는 "json". json일 경우 GitHub API를 사용하지 않고 입력 파일로 STL 생성
+- `--json-path`    : 입력 타입이 json일 때 사용할 JSON 파일 경로
 
 ---
 
@@ -60,6 +62,11 @@ go run main.go --user jjogeon --top-text "@jjogeon" --right-text "Special Thanks
   ```bash
   go run main.go --art-only
   ```
+
+### 추가: JSON 입력으로 STL 생성
+```bash
+go run main.go --type=json --json-path=sample.json --output=out.stl
+```
 
 ---
 
